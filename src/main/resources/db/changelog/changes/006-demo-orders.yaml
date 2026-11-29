@@ -179,6 +179,3 @@ databaseChangeLog:
               (61, 203, 1, 10000.00),
               (61, 217, 2, 2800.00),
               (62, 201, 2, 5000.00)
-        - sql:
-            dbms: postgresql
-            sql: SELECT setval(pg_get_serial_sequence('orders', 'id'), (SELECT MAX(id) FROM orders))
