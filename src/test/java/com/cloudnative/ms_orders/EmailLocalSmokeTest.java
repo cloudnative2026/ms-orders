@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @EnabledIfEnvironmentVariable(named="RUN_LOCAL_MAIL_SMOKE", matches="true")
 @SpringBootTest(properties={
-    "spring.datasource.url=jdbc:h2:mem:email-smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+    "spring.datasource.url=jdbc:h2:mem:email-smoke;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.email.worker-enabled=true", "app.email.dispatch-delay=1000",
     "spring.rabbitmq.listener.simple.auto-startup=true",
     "spring.rabbitmq.host=rabbitmq", "spring.rabbitmq.virtual-host=codex-mail-smoke",
