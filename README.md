@@ -101,6 +101,7 @@ receipts.exchange / receipts.generate / receipts.queue. El consumidor genera y g
 el comprobante. Las entregas duplicadas son idempotentes y las solicitudes pendientes
 se reintentan tras una caida de RabbitMQ. Los mensajes fallidos van a receipts.queue.dlq.
 La cola se declara al arrancar ms-orders; no requiere cambios en ms-notifications.
+Los nombres de exchanges, colas y routing keys estan en application.properties.
 
 La pagina consulta el estado, muestra el documento y permite descargar HTML o usar
 Imprimir / guardar PDF. El comprobante conserva los precios historicos y muestra el ID

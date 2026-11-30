@@ -1,5 +1,4 @@
 package com.cloudnative.ms_orders;
-import com.cloudnative.ms_orders.config.ReceiptRabbitConfig;
 import com.cloudnative.ms_orders.model.Receipt;
 import com.cloudnative.ms_orders.repository.ReceiptRepository;
 import com.cloudnative.ms_orders.service.*;
@@ -16,12 +15,12 @@ class ReceiptWorkerTests {
         var service = mock(ReceiptService.class);
         var pending = new Receipt(); pending.setOrderId(42L);
         when(repo.findTop100ByGeneratedAtIsNullOrderByRequestedAtAsc()).thenReturn(List.of(pending));
-        var worker = new ReceiptWorker(repo, rabbit, service);
+        var worker = new ReceiptWorker(repo, rabbit, service, "receipts.exchange", "receipts.generate");
         doThrow(new AmqpException("offline")).doNothing().when(rabbit)
-            .convertAndSend(ReceiptRabbitConfig.EXCHANGE, ReceiptRabbitConfig.KEY, (Object)42L);
+            .convertAndSend("receipts.exchange", "receipts.generate", (Object)42L);
         worker.dispatch();
         worker.dispatch();
-        verify(rabbit, times(2)).convertAndSend(ReceiptRabbitConfig.EXCHANGE, ReceiptRabbitConfig.KEY, (Object)42L);
+        verify(rabbit, times(2)).convertAndSend("receipts.exchange", "receipts.generate", (Object)42L);
         verify(repo, never()).delete(any());
         worker.receive(42L);
         verify(service).generate(42L);
