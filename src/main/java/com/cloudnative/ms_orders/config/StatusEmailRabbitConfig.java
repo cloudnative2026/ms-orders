@@ -1,14 +1,16 @@
 package com.cloudnative.ms_orders.config;
 import org.springframework.amqp.core.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 @Configuration
 public class StatusEmailRabbitConfig {
-    public static final String EXCHANGE="orders.status.exchange", QUEUE="orders.status.email.queue", KEY="status.changed";
-    @Bean public Declarables statusEmailTopology() {
-        var ex=new DirectExchange(EXCHANGE);
-        var q=QueueBuilder.durable(QUEUE).deadLetterExchange(EXCHANGE+".dlx").deadLetterRoutingKey("failed").build();
-        var dlx=new DirectExchange(EXCHANGE+".dlx");
-        var dlq=QueueBuilder.durable(QUEUE+".dlq").build();
-        return new Declarables(ex,q,BindingBuilder.bind(q).to(ex).with(KEY),dlx,dlq,BindingBuilder.bind(dlq).to(dlx).with("failed"));
+    @Bean public Declarables statusEmailTopology(@Value("${app.email.exchange}") String exchange,
+            @Value("${app.email.queue}") String queue,@Value("${app.email.routing-key}") String key,
+            @Value("${app.rabbitmq.dead-letter-routing-key}") String failed) {
+        var ex=new DirectExchange(exchange);
+        var q=QueueBuilder.durable(queue).deadLetterExchange(exchange+".dlx").deadLetterRoutingKey(failed).build();
+        var dlx=new DirectExchange(exchange+".dlx");
+        var dlq=QueueBuilder.durable(queue+".dlq").build();
+        return new Declarables(ex,q,BindingBuilder.bind(q).to(ex).with(key),dlx,dlq,BindingBuilder.bind(dlq).to(dlx).with(failed));
     }
 }

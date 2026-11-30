@@ -15,5 +15,6 @@ public class Receipt {
     @JdbcTypeCode(SqlTypes.LONGVARCHAR) @Column(nullable = false, columnDefinition = "TEXT") private String snapshot;
     @Column(nullable = false) private LocalDateTime requestedAt;
     private LocalDateTime generatedAt;
+    private LocalDateTime failedAt;
     @JdbcTypeCode(SqlTypes.LONGVARCHAR) @Column(columnDefinition = "TEXT") private String html;
 }

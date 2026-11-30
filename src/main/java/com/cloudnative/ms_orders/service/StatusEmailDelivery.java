@@ -40,6 +40,10 @@ public class StatusEmailDelivery {
             log.warn("Envio del evento {} fallido; intento {} de 5",id,event.getAttempts());
         }
     }
+    @Transactional
+    public void markFailed(String id) {
+        emails.findById(id).filter(e -> "PENDING".equals(e.getState())).ifPresent(e -> e.setState("FAILED"));
+    }
     private String label(String status) {
         return switch(status) {
             case "CREADO" -> "Creado"; case "ACEPTADO" -> "Aceptado";
