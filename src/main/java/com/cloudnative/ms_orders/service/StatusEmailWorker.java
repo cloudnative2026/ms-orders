@@ -1,12 +1,16 @@
 package com.cloudnative.ms_orders.service;
 import com.cloudnative.ms_orders.repository.StatusEmailRepository;
+import com.rabbitmq.client.Channel;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import org.slf4j.*;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 @Component
@@ -30,5 +34,16 @@ public class StatusEmailWorker {
         }
     }
     @RabbitListener(queues="${app.email.queue}")
-    public void receive(String eventId) { delivery.deliver(eventId); }
+    public void receive(String eventId, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
+        try { delivery.deliver(eventId); channel.basicAck(tag,false); }
+        catch(RuntimeException error) {
+            if(ListenerErrors.isRecoverable(error)) {
+                log.warn("Error transitorio con el correo {}; se reintentara",eventId,error);
+                channel.basicNack(tag,false,true);
+                return;
+            }
+            log.error("El correo {} no se puede procesar; se envia a la DLQ",eventId,error);
+            channel.basicNack(tag,false,false);
+        }
+    }
 }

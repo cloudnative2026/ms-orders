@@ -99,7 +99,9 @@ La tabla order_receipt conserva una instantanea de los importes al solicitar el 
 Un despachador revisa solicitudes pendientes cada 5 segundos y envia el ID a
 receipts.exchange / receipts.generate / receipts.queue. El consumidor genera y guarda
 el comprobante. Las entregas duplicadas son idempotentes y las solicitudes pendientes
-se reintentan tras una caida de RabbitMQ. Los mensajes fallidos van a receipts.queue.dlq.
+se reintentan tras una caida de RabbitMQ. El consumidor confirma cada mensaje (ACK manual):
+los errores transitorios de base de datos se reencolan y cualquier otro error envia el
+mensaje directamente a receipts.queue.dlq.
 La cola se declara al arrancar ms-orders; no requiere cambios en ms-notifications.
 Los nombres de exchanges, colas y routing keys estan en application.properties.
 
@@ -133,7 +135,8 @@ No-op (mismo estado), errores de permisos y transiciones invalidas no generan co
 El despachador publica el ID de evento cada 5 segundos por orders.status.exchange,
 routing key status.changed, cola orders.status.email.queue. Su consumidor en ms-orders
 recupera el destinatario y los estados de la base y envia por SMTP. La cola es durable,
-con orders.status.email.queue.dlq para entregas rechazadas. El correo pendiente permanece
+con orders.status.email.queue.dlq para entregas rechazadas: igual que en boletas, los errores
+transitorios se reencolan y los demas van a la DLQ. El correo pendiente permanece
 registrado aunque RabbitMQ no este disponible. El pedido no depende de la disponibilidad de SMTP.
 
 Estados de seguimiento en status_email: PENDING, SENT, NO_RECIPIENT y FAILED.
