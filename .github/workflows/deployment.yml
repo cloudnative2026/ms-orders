@@ -99,6 +99,23 @@ jobs:
 
             docker pull "$ECR_REPO:latest"
 
+            echo "Starting mailpit..."
+
+            # ms-orders reaches mailpit by name on this network.
+            docker network inspect pedidos360 >/dev/null 2>&1 || docker network create pedidos360
+
+            docker stop mailpit || true
+            docker rm mailpit || true
+
+            docker run -d \
+            --name mailpit \
+            --restart unless-stopped \
+            --network pedidos360 \
+            -p 127.0.0.1:8025:8025 \
+            -e MP_DATABASE=/data/mailpit.db \
+            -v mailpit_data:/data \
+            axllent/mailpit:v1.27.4
+
             echo "Stopping previous container..."
 
             docker stop ms-orders || true
@@ -109,12 +126,15 @@ jobs:
             docker run -d \
             --name ms-orders \
             --restart unless-stopped \
+            --network pedidos360 \
             -p 8081:8081 \
             -e DB_HOST="$DB_HOST" \
             -e DB_PORT="$DB_PORT" \
             -e DB_USERNAME="$DB_USERNAME" \
             -e DB_PASSWORD="$DB_PASSWORD" \
             -e MS_CATALOG="$URL_CATALOG" \
+            -e SMTP_HOST=mailpit \
+            -e SMTP_PORT=1025 \
             -e SPRING_RABBITMQ_HOST="$RABBITMQ_HOST" \
             -e SPRING_RABBITMQ_PORT="$RABBITMQ_PORT" \
             -e SPRING_RABBITMQ_USERNAME="$RABBITMQ_USERNAME" \
