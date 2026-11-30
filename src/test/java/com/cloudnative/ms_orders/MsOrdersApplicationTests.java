@@ -211,6 +211,17 @@ class MsOrdersApplicationTests {
         assertThat(receipts.findById(id)).isEmpty();
     }
 
+    @Test void failedReceiptIsNotRedispatched() throws Exception {
+        var location = create();
+        long id = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+        mvc.perform(post(location + "/receipt").header("Authorization", "Bearer Admin")).andExpect(status().isAccepted());
+        assertThat(receipts.findTop100ByGeneratedAtIsNullAndFailedAtIsNullOrderByRequestedAtAsc()).hasSize(1);
+        receiptService.markFailed(id);
+        assertThat(receipts.findTop100ByGeneratedAtIsNullAndFailedAtIsNullOrderByRequestedAtAsc()).isEmpty();
+        mvc.perform(get(location + "/receipt").header("Authorization", "Bearer Admin"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FAILED"));
+    }
+
     @Test void receiptRequiresOwnershipAndRole() throws Exception {
         var location = mvc.perform(post(URL).header("Authorization", "Bearer Cliente")
             .contentType("application/json").content(BODY)).andExpect(status().isCreated())

@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-receipt-failed
+      author: pedidos360
+      changes:
+        - addColumn:
+            tableName: order_receipt
+            columns:
+              - column:
+                  name: failed_at
+                  type: TIMESTAMP

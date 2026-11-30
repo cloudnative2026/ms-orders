@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
-    List<Receipt> findTop100ByGeneratedAtIsNullOrderByRequestedAtAsc();
+    List<Receipt> findTop100ByGeneratedAtIsNullAndFailedAtIsNullOrderByRequestedAtAsc();
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Receipt r where r.orderId = :id")
     Optional<Receipt> lockByOrderId(@Param("id") long id);

@@ -51,9 +51,15 @@ public class ReceiptService {
         receipt.setGeneratedAt(generated);
     }
 
+    // Called after a non-recoverable error; the dispatcher stops republishing this receipt.
+    @Transactional
+    public void markFailed(long id) {
+        receipts.findById(id).filter(r -> r.getGeneratedAt() == null).ifPresent(r -> r.setFailedAt(LocalDateTime.now()));
+    }
+
     private ReceiptResponseDTO response(Receipt r) {
         boolean ready = r.getGeneratedAt() != null;
-        return new ReceiptResponseDTO(r.getOrderId(), ready ? "READY" : "PENDING",
+        return new ReceiptResponseDTO(r.getOrderId(), ready ? "READY" : r.getFailedAt() != null ? "FAILED" : "PENDING",
             ready ? "B-" + r.getOrderId() : null, r.getRequestedAt(), r.getGeneratedAt(), r.getHtml());
     }
 

@@ -22,3 +22,7 @@ databaseChangeLog:
       file: db/changelog/changes/006-demo-orders.yaml
       relativeToChangelogFile: false
       contextFilter: "@demo"
+
+  - include:
+      file: db/changelog/changes/007-receipt-failed.yaml
+      relativeToChangelogFile: false
