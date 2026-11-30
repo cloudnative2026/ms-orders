@@ -20,7 +20,7 @@ class ReceiptWorkerTests {
 
     @Test void pendingJobsSurviveBrokerFailureAndAreRetried() throws Exception {
         var pending = new Receipt(); pending.setOrderId(42L);
-        when(repo.findTop100ByGeneratedAtIsNullOrderByRequestedAtAsc()).thenReturn(List.of(pending));
+        when(repo.findTop100ByGeneratedAtIsNullAndFailedAtIsNullOrderByRequestedAtAsc()).thenReturn(List.of(pending));
         doThrow(new AmqpException("offline")).doNothing().when(rabbit)
             .convertAndSend("receipts.exchange", "receipts.generate", (Object)42L);
         worker.dispatch();
@@ -32,19 +32,21 @@ class ReceiptWorkerTests {
         verify(channel).basicAck(7L, false);
     }
 
-    @Test void recoverableErrorsAreRequeued() throws Exception {
+    @Test void recoverableErrorsAreRequeuedWithoutMarkingFailed() throws Exception {
         doThrow(new CannotCreateTransactionException("db down")).doThrow(new CannotAcquireLockException("lock"))
             .when(service).generate(42L);
         worker.receive(42L, channel, 7L);
         worker.receive(42L, channel, 8L);
         verify(channel).basicNack(7L, false, true);
         verify(channel).basicNack(8L, false, true);
+        verify(service, never()).markFailed(anyLong());
     }
 
-    @Test void nonRecoverableErrorsGoToDlq() throws Exception {
+    @Test void nonRecoverableErrorsGoToDlqAndMarkReceiptFailed() throws Exception {
         doThrow(new IllegalStateException("bad snapshot")).when(service).generate(42L);
         worker.receive(42L, channel, 7L);
         verify(channel).basicNack(7L, false, false);
+        verify(service).markFailed(42L);
         verify(channel, never()).basicAck(anyLong(), anyBoolean());
     }
 }

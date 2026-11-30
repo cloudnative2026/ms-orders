@@ -92,7 +92,7 @@ No reemplazan una prueba real de PostgreSQL/Entra/catalogo.
 
 En Pedidos, Generar / ver boleta solicita un comprobante interno del pedido.
 POST /api/v1/orders/{id}/receipt devuelve 202 PENDING o 200 READY si ya existe.
-GET en la misma ruta devuelve NOT_REQUESTED, PENDING o READY con el HTML generado.
+GET en la misma ruta devuelve NOT_REQUESTED, PENDING, READY (con el HTML generado) o FAILED.
 Ambas operaciones aplican los roles y la propiedad del pedido; un Cliente no puede consultar boletas ajenas.
 
 La tabla order_receipt conserva una instantanea de los importes al solicitar el documento.
@@ -100,10 +100,10 @@ Un despachador revisa solicitudes pendientes cada 5 segundos y envia el ID a
 receipts.exchange / receipts.generate / receipts.queue. El consumidor genera y guarda
 el comprobante. Las entregas duplicadas son idempotentes y las solicitudes pendientes
 se reintentan tras una caida de RabbitMQ. El consumidor confirma cada mensaje (ACK manual):
-los errores transitorios de base de datos se reencolan y cualquier otro error envia el
-mensaje directamente a receipts.queue.dlq.
+los errores transitorios de base de datos se reencolan; cualquier otro error marca la boleta
+como FAILED (columna failed_at), envia el mensaje a receipts.queue.dlq y el despachador deja
+de republicarla. Los nombres de exchanges, colas y routing keys estan en application.properties.
 La cola se declara al arrancar ms-orders; no requiere cambios en ms-notifications.
-Los nombres de exchanges, colas y routing keys estan en application.properties.
 
 La pagina consulta el estado, muestra el documento y permite descargar HTML o usar
 Imprimir / guardar PDF. El comprobante conserva los precios historicos y muestra el ID
@@ -136,7 +136,7 @@ El despachador publica el ID de evento cada 5 segundos por orders.status.exchang
 routing key status.changed, cola orders.status.email.queue. Su consumidor en ms-orders
 recupera el destinatario y los estados de la base y envia por SMTP. La cola es durable,
 con orders.status.email.queue.dlq para entregas rechazadas: igual que en boletas, los errores
-transitorios se reencolan y los demas van a la DLQ. El correo pendiente permanece
+transitorios se reencolan y los demas marcan el correo FAILED y van a la DLQ. El correo pendiente permanece
 registrado aunque RabbitMQ no este disponible. El pedido no depende de la disponibilidad de SMTP.
 
 Estados de seguimiento en status_email: PENDING, SENT, NO_RECIPIENT y FAILED.

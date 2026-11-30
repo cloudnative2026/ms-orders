@@ -44,6 +44,8 @@ public class StatusEmailWorker {
             }
             log.error("El correo {} no se puede procesar; se envia a la DLQ",eventId,error);
             channel.basicNack(tag,false,false);
+            try { delivery.markFailed(eventId); }
+            catch(RuntimeException markError) { log.warn("No se pudo marcar como fallido el correo {}",eventId,markError); }
         }
     }
 }

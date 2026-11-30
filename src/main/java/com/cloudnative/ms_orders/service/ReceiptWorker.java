@@ -30,9 +30,10 @@ public class ReceiptWorker {
     }
     // The database row is a durable outbox. Pending jobs are retried after outages;
     // duplicate deliveries are harmless because generation locks the row and checks READY.
+    // Failed receipts are left out so a broken order does not refill the DLQ every cycle.
     @Scheduled(fixedDelayString = "${app.receipts.dispatch-delay:5000}")
     public void dispatch() {
-        for (var receipt : receipts.findTop100ByGeneratedAtIsNullOrderByRequestedAtAsc()) {
+        for (var receipt : receipts.findTop100ByGeneratedAtIsNullAndFailedAtIsNullOrderByRequestedAtAsc()) {
             try {
                 rabbit.convertAndSend(exchange, key, receipt.getOrderId());
             } catch (AmqpException error) {
@@ -55,6 +56,11 @@ public class ReceiptWorker {
             }
             log.error("La boleta del pedido {} no se puede generar; se envia a la DLQ", orderId, error);
             channel.basicNack(tag, false, false);
+            try {
+                service.markFailed(orderId);
+            } catch (RuntimeException markError) {
+                log.warn("No se pudo marcar como fallida la boleta del pedido {}", orderId, markError);
+            }
         }
     }
 }
